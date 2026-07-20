@@ -100,3 +100,52 @@ The agent's surrounding prose references these names — keep them consistent wh
 | `stage1` (`stage2`, …) | `FG_Stage<N>` | One per stage. Constructor takes `FeatureGuide` + whichever data classes that stage needs. |
 
 The `<Cmd>` placeholder in `<Cmd>Events` is the FG command's base name (e.g. `AutoPlaneFeatureGuide` → `AutoPlaneFeatureGuideEvents`). Adapt only the names; the GUIDs are non-negotiable.
+
+## Event wiring: the `+=` alternative (no Advise)
+
+Everything above uses the COM connection-point machinery (`IConnectionPointContainer.Advise` + the three GUIDs). There is a **second, simpler wiring style** that works just as well: the interop RCWs expose each COM source interface as ordinary .NET events, so you can subscribe with `+=` and skip the `Advise` helper and the GUIDs entirely.
+
+- `FeatureGuide` coclass → `fg.OnApply += …; fg.OnOk += …; fg.OnCancel += …; fg.OnPreview += …;`
+- `SPManager` coclass implements `_ISPEvents_Event` → `spm.OnEvent += …;`
+- `GuideBarButton` coclass implements `_IGuideBarButtonEvents_Event` → `button.OnPressed += …;`
+
+This was runtime-confirmed in `DesignApiPlayground/helpers/FeatureGuide.cs` (Cimatron 2026) and matches the shipped `NcSetupAutomation` pattern. Example — a thin FeatureGuide wrapper that wires its buttons with `+=`:
+
+```csharp
+public class PlaygroundFeatureGuide
+{
+    private readonly interop.CimServicesAPI.FeatureGuide mFG;
+    public event Action Applied, Okayed, Cancelled, Previewed;
+
+    public PlaygroundFeatureGuide(interop.CimBaseAPI.ICimDocument doc)
+    {
+        var sink = (interop.CimBaseAPI.IInteractionSink)doc;
+        mFG = (interop.CimServicesAPI.FeatureGuide)sink.CreateInteraction(
+            interop.CimBaseAPI.InteractionType.cmFeatureGuide);
+
+        // No IConnectionPointContainer.Advise, no GUIDs — the RCW surfaces the
+        // _IFeatureGuideEvents source interface as plain .NET events.
+        mFG.OnApply   += () => Applied?.Invoke();
+        mFG.OnOk      += () => Okayed?.Invoke();
+        mFG.OnCancel  += () => Cancelled?.Invoke();
+        mFG.OnPreview += () => Previewed?.Invoke();
+    }
+
+    public void SetTitle(string t) => mFG.SetTitle(t);
+    public void AddStage(interop.CimServicesAPI.FeatureGuideStage s) => mFG.AddStage(s);
+    public void Activate()     => mFG.Activate();
+    public void SetInitStage() => mFG.SetInitStage();
+    public void DeActivate()   => mFG.DeActivate();
+}
+```
+
+### Which style to use
+
+| Prefer **Advise + GUIDs** (the default above) when… | Prefer **`+=`** when… |
+|---|---|
+| You want one events object multiplexing all four FG interfaces (`_IFeatureGuideEvents`, `_ICaptureImageEvents`, `_IToolServicesEvents`, `_ISPEvents`) — the shape the Cimatron `Public/FeatureGuide` sample uses and the `feature-guide-scaffold` agent emits. | The command only needs a few FG buttons, or a standalone `SPManager` / `GuideBar` (see `sp-figures.md`, `guide-bar.md`), and you want fewer moving parts and no GUID plumbing. |
+| The team standard / existing project already uses the connection-point pattern. | You're wrapping a single interaction in a small helper class and want plain C# events. |
+
+Both deliver the same COM callbacks. **`feature-guide-scaffold` continues to emit the Advise pattern by default** — the GUIDs above stay authoritative for that agent. This section documents the `+=` alternative so it's recognizable in existing code and available when it's the better fit. With `+=`, the stage still implements `IFeatureGuideStageEventsDelegator` (its `OnPressed`/`OnReleased` are delegator callbacks, not `+=` events) exactly as above — only the top-level FG / SPManager / GuideBar event subscription changes.
+
+Either way, **root the live event-sink objects** (the wrapper, controllers, stages) until the interaction ends, or they can be GC'd mid-session and the callbacks stop firing.

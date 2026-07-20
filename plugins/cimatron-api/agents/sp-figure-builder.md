@@ -24,6 +24,8 @@ Before generating anything, check whether the Cimatron-shipped sample exists at 
 
 If the reference is missing, fall back to the inline patterns documented below. Gate the read with `Test-Path` — don't assume.
 
+Either way, read `${CLAUDE_PLUGIN_ROOT}/snippets/sp-figures.md` before generating. It carries the same `CreateFigure → AddControl(cast) → configure → AddFigure → Show(1)` build sequence and the dispatch-by-`SPFigure.Id` shape (as a standalone `+=` controller variant), plus the **runtime-verified event semantics and ildasm-verified enum values** — treat it as authoritative over memory. When the FG uses the shared events-class + `IConnectionPointContainer.Advise` wiring (the default this agent emits), keep that structure but lift the build sequence, the enum values, and the pressed-vs-changed semantics from the snippet.
+
 ## Required preconditions on the host project
 
 Before you write anything, confirm the project has:
@@ -44,7 +46,7 @@ The three the typical Cimatron Feature Guide pattern uses. For anything else, lo
 
 Other values exist (`cmSPLabel`, `cmSPCheckBox`, etc., per the SDK) — look them up rather than guess. The agent must **not** hard-code a control type the user didn't name; ask.
 
-`T_SPEventType` values you'll see in `OnEvent`: `cmSPValueChanged` (the common one), `cmSPClicked`, `cmSPActivated`, `cmSPDeactivated`. **Important:** `cmSPValueChanged` only fires for controls that have a `Value` to change (`SPValueButton`, `SPStringValueButton`). A plain `SPButton` click does **not** fire `cmSPValueChanged`. If you filter on `cmSPValueChanged` in `OnEvent` and the user's stage has `SPButton` controls, the button clicks will be silently dropped.
+`T_SPEventType` has **only two** members in the shipped 2026.0 interop (ildasm-verified — see `${CLAUDE_PLUGIN_ROOT}/snippets/sp-figures.md`): `cmSPButtonPressed` (1) and `cmSPValueChanged` (2). The SDK docs list others (`cmSPClicked` / `cmSPActivated` / `cmSPDeactivated`) but they are **not** in the shipped enum and won't compile (`CS0117`). Semantics: clicking **any** control fires `cmSPButtonPressed` first (activation); value/string controls (`SPValueButton`, `SPStringValueButton`) **then also** fire `cmSPValueChanged` on commit; a plain `SPButton` fires only `cmSPButtonPressed`. So if you filter on `cmSPValueChanged` in `OnEvent` and the user's stage has `SPButton` controls, the button clicks are silently dropped — dispatch buttons by `ISPFigure.Id` without requiring `cmSPValueChanged`.
 
 Rules of thumb:
 
