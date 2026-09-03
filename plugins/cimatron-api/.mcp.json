@@ -2,6 +2,10 @@
   "mcpServers": {
     "cimatron-api": {
       "type": "http",
+      "url": "https://postdev.cimatron.com/Cimatron-API-Claude-Docs-MCP/mcp"
+    },
+    "cimatron-api-secondary": {
+      "type": "http",
       "url": "https://cimatron.digitalexample.com/Cimatron-API-Claude-Docs-MCP/mcp"
     }
   }

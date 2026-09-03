@@ -17,6 +17,9 @@ Repository: https://github.com/Cimatron-Post/Cimatron-API-Claude-Docs
 | MCP server           | 1.1.7   | 2026-05-18  | `api-docs/package.json` (deployed at the hosted server URL)    |
 
 Hosted MCP server URL:
+`https://postdev.cimatron.com/Cimatron-API-Claude-Docs-MCP/mcp`
+
+Hosted Secondary Backup MCP server URL:
 `https://cimatron.digitalexample.com/Cimatron-API-Claude-Docs-MCP/mcp`
 
 ## Compatibility matrix
