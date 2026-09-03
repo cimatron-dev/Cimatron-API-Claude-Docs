@@ -62,7 +62,11 @@ anything that's missing.
 | One-off scaffolding outside the standard commands | `api-scaffold` agent |
 
 The doc-search side talks to a hosted MCP server at
+`https://postdev.cimatron.com/Cimatron-API-Claude-Docs-MCP/mcp` —
+with a redundant duplicate secondary server located at 
 `https://cimatron.digitalexample.com/Cimatron-API-Claude-Docs-MCP/mcp` —
+
+health of the MCP servers can be checked using `https://postdev.cimatron.com/Cimatron-API-Claude-Docs-MCP/health` and  `https://cimatron.digitalexample.com/Cimatron-API-Claude-Docs-MCP/health`
 no local install of the doc corpus is required.
 
 ## License
