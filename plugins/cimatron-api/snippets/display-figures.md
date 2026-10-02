@@ -63,6 +63,25 @@ To draw a different primitive, change only the `CreatePrimitive` argument, the c
 
 `IDisplayFigureAttribute.Transform` is get-mutate-set: read `attr.Transform`, call `Move(dx,dy,dz)` (also `Rotate`, `ScaleFactor`, `Inverse`), then assign it back — assigning back is required for the change to take. Coordinates and dimensions are bare `double`s in model units.
 
+### Aim a primitive along a direction
+
+Cones and cylinders are built along their local **+Z**. To point one along an arbitrary unit direction `dir` (an arrow along a computed axis), rotate the transform by the axis-angle that carries `(0,0,1)` onto `dir`, then `Move` it to the base point. `IModelTransformation.Rotate` takes the **angle first, in degrees** — `Rotate(angleDeg, ax, ay, az)` — and the rotation axis degenerates when `dir` is parallel/anti-parallel to Z, so handle those two cases:
+
+```csharp
+// dir = (dx,dy,dz), unit length; xform is attr.Transform (mutate, then assign back as above)
+static void AimZAlong(interop.CimServicesAPI.IModelTransformation xform, double dx, double dy, double dz)
+{
+    double cosA = Math.Max(-1.0, Math.Min(1.0, dz));                 // (0,0,1)·dir = dz
+    if (cosA >=  1.0 - 1e-9) return;                                 // already aligned → no rotation
+    if (cosA <= -1.0 + 1e-9) { xform.Rotate(180.0, 1.0, 0.0, 0.0); return; }  // opposite → 180° about any ⟂ axis
+    double ax = -dy, ay = dx;                                        // axis = (0,0,1) × dir = (-dy, dx, 0)
+    double len = Math.Sqrt(ax * ax + ay * ay); ax /= len; ay /= len;
+    xform.Rotate(Math.Acos(cosA) * 180.0 / Math.PI, ax, ay, 0.0);  // Rotate(angleDeg, ax, ay, az) — angle FIRST, degrees
+}
+```
+
+Feeding the axis-angle in radians, or with the angle in the wrong argument position, silently aims the figure the wrong way (no error).
+
 ### The color int — Win32 COLORREF
 
 `attr.Color` is a packed Win32 **COLORREF** — `0x00BBGGRR`, R in the low byte — **not** `0xRRGGBB`. Same format as the [entity-color] snippet; build it explicitly, don't pass `Color.ToArgb()`:
@@ -140,6 +159,7 @@ private void ClearFigures()
 | Figures flash, then vanish immediately | Drawn from a fire-and-return command with no live owner | Keep the interaction open on a modeless owner (or other long-lived UI) for as long as the overlay should show |
 | Solids are invisible (only a Point marker shows) | Set `Transparency = 0` together with `RenderMode = cmRenderShade` | Render `cmRenderWireFrame` and don't set `Transparency`; keep `Show = 1` |
 | Figures won't clear on close | Called `PopFigure` + `Refresh` but not `RemoveInteraction` | Teardown must `RemoveInteraction`, then throwaway-factory `Refresh` to repaint now |
+| Figures won't clear when another overlay is also open | `RemoveInteraction` only erases when its interaction is **top-most** on the sink; a later-created interaction (e.g. a `cmDisplayUtils` projector — see [viewport-hud-overlay]) sat above it, so the removal logged OK but no-oped | Remove interactions in **LIFO order** — tear down the later-created interaction(s) first, so this factory is the sole/top interaction when you `RemoveInteraction` it |
 | Reds and blues swapped | Built the color as `0xRRGGBB` (or passed `Color.ToArgb()`) | Build the COLORREF with `Rgb(r,g,b)` = `r\|(g<<8)\|(b<<16)` (`0x00BBGGRR`) |
 | Transform ignored | Mutated `attr.Transform` without assigning it back | Get `attr.Transform`, `Move(...)`, then set `attr.Transform =` back |
 | `CS0104` ambiguous `InteractionType`/`IInteractionSink` | Imported more than one interop namespace | Import only `interop.CimServicesAPI` (or alias the shared names) |

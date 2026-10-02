@@ -77,3 +77,11 @@ If `mcp__cimatron-api__search` returns zero results for a reasonable query,
 tell the user clearly that the topic isn't covered in the current index and
 suggest they ask a maintainer to add it (via the `cimatron-api-admin` plugin
 or the repo's CLI). Do not invent answers.
+
+## Known failures — check before writing modeling code
+
+Some calls hang Cimatron or fail with a bare `E_FAIL` that their doc page does not explain
+(`cmHoleProcedure` hangs the app; `IMdExtrude` needs `Direction`; `IMdVolumeText.RefEntity`
+always fails; body handles go stale after every boolean). Before writing or debugging a
+procedure call, read `${CLAUDE_PLUGIN_ROOT}/snippets/known-failures.md`, or search the
+server for `known failures`.

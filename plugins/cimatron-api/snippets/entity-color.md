@@ -121,6 +121,33 @@ Call site:
 Helpers.EntityColor.Apply(pickedFaces, Helpers.EntityColor.Rgb(255, 80, 0));
 ```
 
+## Sibling attribute — line width (`cmAttWidth`)
+
+Display **line width** is the same attach pattern with a different attribute type: `Create` a `cmAttWidth` (empty name), set `Value` to the width in **pixels** (valid range **1–8**), then `Attach`. Clamp the value — out-of-range widths are silently ignored:
+
+```csharp
+// Add to helpers/EntityColor.cs alongside Apply/Clear.
+public static void ApplyWidth(IEnumerable<ICimEntity> entities, int widthPx)
+{
+    if (widthPx < 1) widthPx = 1; else if (widthPx > 8) widthPx = 8;
+    var appProvider = new interop.CimServicesAPI.CimApplicationProvider();
+    var app = (interop.CimatronE.IApplication)appProvider.GetApplication();
+    var attrFactory = (IAttributeFactory)app.GetAttributeFactory();
+    foreach (var entity in entities)
+    {
+        try
+        {
+            var attr = attrFactory.Create(AttributeEnumType.cmAttWidth, "");
+            attr.Value = widthPx;                       // 1..8 pixels; set Value BEFORE Attach
+            ((IAttributeSink)entity).Attach(attr);
+        }
+        catch (Exception ex) { Logger.LogException(ex, "EntityColor.ApplyWidth: entity " + entity.ID); }
+    }
+}
+```
+
+`cmAttWidth` and `cmAttColor` are independent attributes — set both to draw thick colored edges. Everything else (the `Value`-before-`Attach` order, `Attach` replaces the entity's single width attribute, `Detach` to clear) matches the color path above.
+
 ## Why it goes wrong (the three real bugs)
 
 | Symptom | Cause | Fix baked into the helper |
