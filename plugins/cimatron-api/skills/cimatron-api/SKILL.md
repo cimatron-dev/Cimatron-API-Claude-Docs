@@ -85,3 +85,12 @@ Some calls hang Cimatron or fail with a bare `E_FAIL` that their doc page does n
 always fails; body handles go stale after every boolean). Before writing or debugging a
 procedure call, read `${CLAUDE_PLUGIN_ROOT}/snippets/known-failures.md`, or search the
 server for `known failures`.
+
+## Verified recipes: modeling, bulk holes, dimensions, catalogs
+
+Four field-tested pages in the server's `tips` category. Each was measured on 2026.0 SP2P1 and verified by checking volumes. Read the matching one before writing that kind of code:
+
+- `tips/tips_and_solutions-faqs/solid_modeling_recipes.md`: exact circles (`cmCircleProcedure`), BothDir signed-delta placement, `DraftAngle` measured from the sketch plane, and ZX/YZ planes via the UCS for sloped prisms.
+- `tips/tips_and_solutions-faqs/sketch_file_bulk_holes.md`: hundreds of holes through one `ISketcher.RestoreFromFile` and a single extrude (file format and generator; no trailing newline).
+- `tips/tips_and_solutions-faqs/parametric_dimensions.md`: driving parts by `IDimension`. OneDir extrudes expose no dimensions; formulas need `"Name"` in quotes; never read `IDimension.Procedure`.
+- `tips/tips_and_solutions-faqs/catalog_parts_api.md`: the catalog is a folder of `.elt` with the table inside each part; read-only `ICimCatalogTemplate`; no create API.
